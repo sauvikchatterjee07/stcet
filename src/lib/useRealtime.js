@@ -28,6 +28,27 @@ export function useRealtimeStatus() {
   return useSyncExternalStore(subscribeStatus, getStatus);
 }
 
+/** Calls callback when the socket comes back after dropping, to catch up on missed events. */
+export function useRealtimeReconnect(callback) {
+  const isLive = useRealtimeStatus() === RealtimeStatus.OPEN;
+  const wasLiveRef = useRef(isLive);
+  const droppedRef = useRef(false);
+  const callbackRef = useRef(callback);
+
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
+
+  useEffect(() => {
+    if (wasLiveRef.current && !isLive) droppedRef.current = true;
+    if (isLive && droppedRef.current) {
+      droppedRef.current = false;
+      callbackRef.current();
+    }
+    wasLiveRef.current = isLive;
+  }, [isLive]);
+}
+
 /**
  * Calls reload whenever an admin changes a test, and after a reconnect
  * (changes made while the socket was down were missed).

@@ -20,7 +20,13 @@ export const RealtimeEvents = {
   STCET_TESTS_CHANGED: "stcet.tests.changed",
   USER_UPDATED: "user.updated",
   SESSION_ENDED: "session.ended",
+  SUPPORT_CHANGED: "support.changed",
+  SUPPORT_UNREAD: "support.unread.changed",
 };
+
+export function supportTicketTopic(ticketId) {
+  return `support:ticket:${ticketId}`;
+}
 
 export const STCET_TESTS_TOPIC = "stcet:tests";
 

@@ -9,6 +9,9 @@ import Login from "./pages/Login";
 import ResultPage from "./pages/ResultPage";
 import TestDetail from "./pages/TestDetail";
 import TestList from "./pages/TestList";
+import SupportList from "./pages/SupportList";
+import SupportNew from "./pages/SupportNew";
+import SupportThread from "./pages/SupportThread";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -43,6 +46,9 @@ export default function App() {
               <AppShell>
                 <Routes>
                   <Route path="/" element={<Dashboard />} />
+                  <Route path="/support" element={<SupportList />} />
+                  <Route path="/support/new" element={<SupportNew />} />
+                  <Route path="/support/:ticketId" element={<SupportThread />} />
                   <Route
                     path="/tests/open"
                     element={<TestList bucket="open" />}

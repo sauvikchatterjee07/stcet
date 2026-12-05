@@ -1,6 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
+import { api } from "../lib/api";
 import { useAuth } from "../lib/authContext";
+import { RealtimeEvents, RealtimeStatus } from "../lib/realtime";
+import { useRealtimeEvent, useRealtimeStatus } from "../lib/useRealtime";
 
 const navLinkClass = ({ isActive }) =>
   `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
@@ -11,6 +15,24 @@ const navLinkClass = ({ isActive }) =>
 
 export default function AppShell({ children }) {
   const { user, logout } = useAuth();
+  const [supportCount, setSupportCount] = useState(0);
+  const isLive = useRealtimeStatus() === RealtimeStatus.OPEN;
+
+  useEffect(() => {
+    let active = true;
+    api.get("/support/unread-count")
+      .then((response) => {
+        if (active) setSupportCount(response.data.unreadCount || 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isLive]);
+
+  useRealtimeEvent(RealtimeEvents.SUPPORT_UNREAD, (data) => {
+    if (typeof data?.bySource?.STCET === "number") setSupportCount(data.bySource.STCET);
+  });
 
   return (
     <div className="stcet-shell min-h-screen">
@@ -39,6 +61,9 @@ export default function AppShell({ children }) {
             <nav className="flex flex-wrap gap-2">
               <NavLink to="/" end className={navLinkClass}>
                 Dashboard
+              </NavLink>
+              <NavLink to="/support" className={navLinkClass}>
+                Support{supportCount > 0 ? ` ${supportCount > 9 ? "9+" : supportCount}` : ""}
               </NavLink>
             </nav>
 
