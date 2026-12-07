@@ -74,43 +74,100 @@ jobs:
 
 
             echo "Configuring nginx..."
-            sudo tee /etc/nginx/sites-available/stcet.bengalcodingacademy.com <<EOL
+            SITE=stcet.bengalcodingacademy.com
+            CERT=/etc/letsencrypt/live/$SITE/fullchain.pem
+            KEY=/etc/letsencrypt/live/$SITE/privkey.pem
 
+            if [ -f "$CERT" ] && [ -f "$KEY" ]; then
+              sudo tee /etc/nginx/sites-available/$SITE >/dev/null <<'EOL'
             server {
                 listen 80;
+                listen [::]:80;
                 server_name stcet.bengalcodingacademy.com;
+
+                root /var/www/stcet.bengalcodingacademy.com;
+
+                location ^~ /.well-known/acme-challenge/ {
+                    default_type "text/plain";
+                }
+
+                location / {
+                    return 301 https://$host$request_uri;
+                }
+            }
+
+            server {
+                listen 443 ssl;
+                listen [::]:443 ssl;
+                server_name stcet.bengalcodingacademy.com;
+
+                ssl_certificate /etc/letsencrypt/live/stcet.bengalcodingacademy.com/fullchain.pem;
+                ssl_certificate_key /etc/letsencrypt/live/stcet.bengalcodingacademy.com/privkey.pem;
+                include /etc/letsencrypt/options-ssl-nginx.conf;
+                ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
                 root /var/www/stcet.bengalcodingacademy.com;
                 index index.html;
 
-                # Security headers
                 add_header X-Frame-Options "SAMEORIGIN" always;
                 add_header X-XSS-Protection "1; mode=block" always;
                 add_header X-Content-Type-Options "nosniff" always;
                 add_header Referrer-Policy "no-referrer-when-downgrade" always;
 
-                # Enable gzip
                 gzip on;
                 gzip_types text/plain text/css application/javascript application/json;
 
-                # SPA routing
                 location / {
-                    try_files \$uri \$uri/ /index.html;
+                    try_files $uri $uri/ /index.html;
                 }
 
-                # Static caching
                 location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
                     expires 1y;
                     add_header Cache-Control "public, immutable";
                 }
 
-                # Protect hidden files
                 location ~ /\. {
                     deny all;
                 }
             }
-
             EOL
+            else
+              sudo tee /etc/nginx/sites-available/$SITE >/dev/null <<'EOL'
+            server {
+                listen 80;
+                listen [::]:80;
+                server_name stcet.bengalcodingacademy.com;
+
+                root /var/www/stcet.bengalcodingacademy.com;
+                index index.html;
+
+                location ^~ /.well-known/acme-challenge/ {
+                    default_type "text/plain";
+                }
+
+                add_header X-Frame-Options "SAMEORIGIN" always;
+                add_header X-XSS-Protection "1; mode=block" always;
+                add_header X-Content-Type-Options "nosniff" always;
+                add_header Referrer-Policy "no-referrer-when-downgrade" always;
+
+                gzip on;
+                gzip_types text/plain text/css application/javascript application/json;
+
+                location / {
+                    try_files $uri $uri/ /index.html;
+                }
+
+                location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+                    expires 1y;
+                    add_header Cache-Control "public, immutable";
+                }
+
+                location ~ /\. {
+                    deny all;
+                }
+            }
+            EOL
+            fi
 
 
             echo "Enable nginx site..."
@@ -129,7 +186,7 @@ jobs:
 
             echo "Deployment complete!"
             echo "Visit:"
-            echo "http://stcet.bengalcodingacademy.com"
+            echo "https://stcet.bengalcodingacademy.com"
 
       # Cleanup temp files
       - name: Cleanup temp directory
